@@ -13,7 +13,6 @@ The real power of Auto.dev with AI agents: composing multiple endpoints into wor
 ```
 
 **Cost awareness (Growth plan):** 1 listings search ($0.0015) + 10 specs calls ($0.0015 each) = ~$0.02 total.
-Starter plan listings cost $0.002/call instead of $0.0015.
 
 ## Pattern 2: Search then Safety Check
 
@@ -34,7 +33,7 @@ Starter plan listings cost $0.002/call instead of $0.0015.
 
 ```
 1. /listings?vehicle.make=Mazda&vehicle.model=CX-90&retailListing.state=FL
-2. For top results → /apr/{vin}?year={y}&make=Mazda&model=CX-90&zip={zip}&creditScore=720
+2. For top results → /apr/{vin}?zip={zip}
 3. For top results → /payments/{vin}?price={price}&zip={zip}&downPayment=10000
 4. Display with monthly payment comparison
 ```
@@ -59,12 +58,12 @@ Starter plan listings cost $0.002/call instead of $0.0015.
 **User asks:** "Look up plate ABC123 from California"
 
 ```
-1. /plate/CA/ABC123              — resolve to VIN ($0.55)
+1. /plate/CA/ABC123              — resolve to VIN ($0.055)
 2. /vin/{vin}                    — decode
 3. /openrecalls/{vin}            — safety check
 ```
 
-**Cost:** ~$0.62 on Scale. Highest-cost chain — always confirm first.
+**Cost:** ~$0.12 on Scale.
 
 ## Pattern 6: Market Price Analysis
 
@@ -75,9 +74,10 @@ Starter plan listings cost $0.002/call instead of $0.0015.
 2. Calculate min/max/avg/median from results
 3. Break down by trim, mileage bracket, location
 4. Identify listings priced well below average
+5. For one car, compare its price to /values/{vin}?mileage={miles}&zip={zip}
 ```
 
-Uses listings data only — no additional API calls needed.
+Steps 1 to 4 use listings only. Step 5 needs Growth ($0.07 per car): run it on the cars the user picks, not the whole list.
 
 ## Pattern 7: Batch Export
 
@@ -91,7 +91,7 @@ Uses listings data only — no additional API calls needed.
 3. Save to user-specified path
 ```
 
-**Rate limits:** Starter 5 req/s, Growth 10 req/s, Scale 50 req/s.
+**Rate limits:** Free 5 req/s, Growth 10 req/s, Scale 50 req/s.
 Add delay between pages if needed.
 
 ## Pattern 8: Compare Two Vehicles
@@ -118,7 +118,7 @@ total = (listings_pages x listings_cost)
 
 **Rules:**
 - Always estimate before chains that touch 10+ VINs
-- Always warn before using Build ($0.10/call) or Plate ($0.55/call)
+- Always warn before more than 10 calls to Incentives ($0.20), Build ($0.10), Valuations ($0.07), TCO ($0.06), Open Recalls ($0.06) or Plate ($0.055)
 - For large exports, tell user: "This will query ~X pages at $Y total"
 - If estimated cost > $1, ask for explicit confirmation
 

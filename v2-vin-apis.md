@@ -5,7 +5,7 @@ Auth: `Authorization: Bearer {key}` or `?apiKey={key}`
 
 ---
 
-## VIN Decode (Starter)
+## VIN Decode (Free)
 **GET** `/vin/{vin}`
 
 | Field | Type | Description |
@@ -34,7 +34,14 @@ Auth: `Authorization: Bearer {key}` or `?apiKey={key}`
 
 ---
 
-## Vehicle Photos (Starter)
+## Bulk VIN Decode (Scale — bills as one decode per VIN)
+**POST** `/vin/bulk` with a JSON body `{ "vins": ["...", "..."] }`, up to 5,000 VINs.
+
+Each VIN answers with its own status. Send the VINs in `bulk.retry` again.
+
+---
+
+## Vehicle Photos (Free)
 **GET** `/photos/{vin}`
 
 Response:
@@ -123,7 +130,7 @@ Response: `{ "data": [array of recall records] }`
 | `make` | string | Make |
 | `model` | string | Model |
 
-Empty `data: []` means no recalls.
+Empty `data: []` means no recalls on record. The list includes recalls already repaired: use `/openrecalls` for what is still open.
 
 ---
 
@@ -137,7 +144,7 @@ Same fields as Recalls plus:
 | `recallStatus` | string | Open / In Progress / Remedy Available |
 | `expectedRemediationDate` | string | Fix availability date |
 
-Only returns **unresolved** recalls. Use this to check if a vehicle is safe to buy.
+Only returns **unresolved** recalls. An empty list means none are open on record, not that the vehicle is safe to buy.
 
 ---
 
@@ -184,12 +191,14 @@ Response:
 
 | Query Param | Type | Required | Default | Description |
 |-------------|------|----------|---------|-------------|
-| `price` | string | Yes | — | Sale price |
-| `zip` | string | Yes | — | ZIP for tax jurisdiction |
+| `price` | string | Send it | estimated retail value, else 25000 | Sale price |
+| `zip` | string | Send it | account ZIP, else 94020 | ZIP for tax jurisdiction |
+| `interestRate` | number | No | quoted rate for the term | The user's own APR |
+| `creditScore` | string | No | 750 | Only if the user gives it |
 | `docFee` | number | No | — | Documentation fee |
 | `tradeIn` | string | No | 0 | Trade-in value |
 | `downPayment` | number | No | — | Down payment |
-| `loanTerm` | number | No | 60 | Term in months |
+| `loanTerm` | number | No | 72 | Term in months. Rates are quoted for 36, 48, 60, 72 and 84 |
 
 Response:
 ```json
@@ -230,11 +239,8 @@ Response:
 
 | Query Param | Type | Required | Description |
 |-------------|------|----------|-------------|
-| `year` | number | Yes | Model year |
-| `make` | string | Yes | Manufacturer |
-| `model` | string | Yes | Model name |
-| `zip` | string | Yes | 5-digit ZIP |
-| `creditScore` | string | Yes | Buyer credit score |
+| `zip` | string | Send it | 5-digit ZIP. Default: account ZIP, else 90210 |
+| `creditScore` | string | No | Default 720. Only if the user gives it |
 | `vehicleAge` | number | No | Age in years |
 | `vehicleMileage` | string | No | Current mileage |
 
@@ -250,6 +256,39 @@ Response:
   }
 }
 ```
+
+---
+
+## Valuations (Growth — $0.07/call, $0.05 Scale)
+**GET** `/values/{vin}`
+
+Used values in USD: `prices.retail`, `prices.privateParty`, `prices.tradeIn`, `prices.wholesale`.
+
+| Query Param | Type | Description |
+|-------------|------|-------------|
+| `mileage` | number | Default: the newest listing's miles, else typical. `mileageSource` says which |
+| `condition` | string | Excellent, Clean (default), Average or Rough |
+| `zip` | string | Without it, values are national |
+| `trim`, `style` | string | Pick one when the VIN matches several |
+| `ambiguity` | boolean | `true` takes the most likely style |
+
+When the VIN matches several styles, `prices` is null and `styles[]` lists each with its own prices.
+No value on file (a very new car, for example) is a 404.
+
+---
+
+## Dealers (Growth — $0.0015/call, $0.001 Scale)
+**GET** `/dealers`: needs one of `name`, `domain`, `zip` (with `radius`), `state` or `make`. `limit` up to 200, `offset` for more. Returns `id`, contact details and location, and `total`.
+**GET** `/dealers/{id}`: adds `totalInventory`, `newInventory`, `usedInventory`, `avgNewPrice`, `avgUsedPrice`, `avgDom`.
+
+For a dealer's cars: `/listings?dealerId={id}`.
+
+---
+
+## OEM Incentives (Scale — $0.20/call)
+**GET** `/incentives?make={make}&model={model}&zip={zip}` or `/incentives/{vin}?zip={zip}`
+
+Offers on **new** vehicles in a ZIP code. Each has a `type`: `apr`, `cash` (to the buyer), `dealerCash` (to the dealer) or `other`, plus terms and `startDate`/`endDate`. No current offers is a 404.
 
 ---
 

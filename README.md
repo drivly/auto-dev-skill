@@ -39,7 +39,9 @@ Full reference: [docs.auto.dev/v2/cli-mcp-sdk](https://docs.auto.dev/v2/cli-mcp-
 auto mcp install
 ```
 
-Auto-configures the MCP server in Claude Code, Claude Desktop, and Cursor in one step.
+Auto-configures the MCP server in Claude Code, Claude Desktop, Cursor, Windsurf, VS Code Copilot, Cline and Zed.
+
+In Claude, you can add the Auto.dev plugin from the plugin directory instead.
 
 ### Authenticate
 
@@ -118,6 +120,8 @@ The skill handles authentication, pagination, error handling, cost estimation, a
 | Vehicle Photos | Free | High-quality vehicle images |
 | Specifications | Growth | Full technical specs and features |
 | OEM Build Data | Growth | Factory options, colors, MSRP |
+| Valuations | Growth | Retail, private-party, trade-in and wholesale values |
+| Dealers | Growth | Dealer search, contact details, inventory statistics |
 | Vehicle Recalls | Growth | NHTSA recall history |
 | Total Cost of Ownership | Growth | 5-year ownership cost analysis |
 | Vehicle Payments | Growth | Loan payment calculator |
@@ -125,6 +129,8 @@ The skill handles authentication, pagination, error handling, cost estimation, a
 | Open Recalls | Scale | Unresolved recalls only |
 | Plate-to-VIN | Scale | License plate lookup |
 | Taxes & Fees | Scale | State/local tax calculations |
+| OEM Incentives | Scale | New-car rebates, dealer cash and special APR by ZIP |
+| Bulk VIN Decode | Scale | Up to 5,000 VINs in one call |
 
 ### V1 APIs (Supplemental — No V2 Equivalent)
 
@@ -140,10 +146,10 @@ The skill handles authentication, pagination, error handling, cost estimation, a
 | Plan | Monthly | Annual | Rate Limit | What You Get |
 |------|---------|--------|------------|--------------|
 | **Free** | $0, no card | — | 5 req/s | VIN Decode, Listings, Photos (1,000 calls/mo, hard cap) |
-| **Growth** | $299/mo + data fees | $249/mo | 10 req/s | + Specs, Recalls, TCO, Payments, APR, Build |
-| **Scale** | $599/mo + data fees | $499/mo | 50 req/s | + Open Recalls, Plate-to-VIN, Taxes & Fees |
+| **Growth** | $299/mo + data fees | $249/mo | 10 req/s | + Specs, Recalls, TCO, Payments, APR, Build, Valuations, Dealers |
+| **Scale** | $599/mo + data fees | $499/mo | 50 req/s | + Open Recalls, Plate-to-VIN, Taxes & Fees, OEM Incentives, Bulk VIN Decode |
 
-All plans charge per-call data fees on every request. Growth and Scale have no cap on call volume — requests are never throttled or blocked — but data fees still apply. See [auto.dev/pricing](https://www.auto.dev/pricing) for per-call costs.
+Growth and Scale bill a data fee on every answered call. Free has none: it stops at 1,000 calls a month. See [auto.dev/pricing](https://www.auto.dev/pricing) for per-call costs.
 
 If you hit an endpoint outside your plan, your agent will let you know what's needed and link you directly to upgrade.
 
