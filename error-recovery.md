@@ -111,19 +111,21 @@ When a search returns `"data": []`:
 |-------|----------|
 | `INVALID_PARAMETER` | Check param name against docs. Common: `rows` doesn't exist, use `limit` |
 | `INVALID_VIN_FORMAT` | Apply VIN validation rules above, correct and retry |
-| `VIN_NOT_FOUND` | VIN is valid format but no data exists. Try v1 decode as fallback. |
+| `VIN_NOT_FOUND` | VIN is valid format but no data exists. Tell the user; don't retry. |
 | `RESOURCE_NOT_FOUND` | Endpoint or resource doesn't exist. Check URL construction. |
 | `SOURCE_ERROR` (503) | Upstream service down. Wait 5 seconds and retry once. If still failing, inform user. |
-| Rate limited (429) | Back off. Starter: wait 200ms. Growth: wait 100ms. Scale: wait 20ms. |
+| Rate limited (429) | Back off. Free: wait 200ms. Growth: wait 100ms. Scale: wait 20ms. |
 | Permission denied | User's plan doesn't include this endpoint. Show upgrade link from SKILL.md. |
 
 ## Body Style Normalization
+
+`vehicle.bodyStyle` takes `SUV`, `Car`, `Truck`, `Minivan` or `Van`. Send every other value below as `vehicle.type`.
 
 | User Input | Correct Filter |
 |-----------|---------------|
 | "SUV", "suv" | `SUV` |
 | "truck", "pickup" | `Truck` |
-| "sedan", "car" | `Sedan` |
+| "sedan" | `Sedan` |
 | "coupe", "2-door" | `Coupe` |
 | "van", "minivan" | `Van` or `Minivan` |
 | "wagon", "estate" | `Wagon` |

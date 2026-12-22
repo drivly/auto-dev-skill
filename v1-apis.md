@@ -27,7 +27,7 @@ Returns all makes and their models in the database. No parameters.
 ## V1 VIN Decode
 **GET** `/vin/{vin}`
 
-Legacy decode. Returns more data in one call but **prefer V2** `/vin` + `/specs` + `/build` for new projects. V1 decode may be useful as a fallback if you need options/colors/MPG without separate Growth-tier calls.
+Legacy decode. Returns more data in one call but **prefer V2** `/vin` + `/specs` + `/build` for new projects.
 
 | Section | Fields |
 |---------|--------|
@@ -43,7 +43,7 @@ Legacy decode. Returns more data in one call but **prefer V2** `/vin` + `/specs`
 | `drivenWheels` | Drive configuration |
 | `squishVin` | Shortened VIN |
 
-**Prefer V2 for new projects.** Only use v1 decode as a quick fallback when you need a single-call response.
+**Use V2 for new projects.**
 
 ---
 

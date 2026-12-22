@@ -25,4 +25,4 @@ assignees: ''
 ## Additional context
 
 - **Agent used:** <!-- e.g., Claude Code, Cursor, Codex -->
-- **Auto.dev plan:** <!-- Starter / Growth / Scale -->
+- **Auto.dev plan:** <!-- Free / Growth / Scale / Enterprise -->

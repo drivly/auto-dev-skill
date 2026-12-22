@@ -7,17 +7,14 @@ Prebuilt analytical workflows for common automotive business use cases. When a u
 **User asks:** "Compare pricing across Toyota dealers within 50 miles of Orlando"
 
 ```
-1. Search listings:
-   /listings?vehicle.make=Toyota&zip=32801&distance=50
+1. Find the dealers:
+   /dealers?make=Toyota&zip=32801&radius=50
 
-2. Group results by dealer name
+2. Read each dealer:
+   /dealers/{id} → inventory counts, average new and used price, average days on market
 
-3. Calculate per dealer:
-   - Inventory count
-   - Average price
-   - Price range (min-max)
-   - Average days listed (createdAt vs today)
-   - Mix: new vs used, body style breakdown
+3. For price range or body style mix, search that dealer's cars:
+   /listings?dealerId={id}
 
 4. Display as comparison table sorted by inventory size
 
@@ -81,9 +78,9 @@ Below Market Value (potential deals): 12 listings
 **User asks:** "Show me which vehicles have been sitting longest at our dealership"
 
 ```
-1. Search listings filtered to specific dealer:
-   /listings?retailListing.state={state}&page=1 through N
-   Filter client-side by dealer name
+1. Find the dealer's id, then its cars:
+   /dealers?name={name}&state={state}
+   /listings?dealerId={id}&sort=createdAt.asc
 
 2. Calculate days on market:
    today - createdAt for each listing
@@ -148,6 +145,7 @@ Critical Inventory — Needs Attention:
    /tco/{vin}?zip={buyer_zip}
 
 8. Compare asking price to:
+   - Market value (/values/{vin}?mileage={miles}&zip={buyer_zip})
    - Original MSRP + options (from build data)
    - Median price of comparable listings (same make/model/year/trim)
 

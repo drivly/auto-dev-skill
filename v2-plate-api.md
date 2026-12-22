@@ -1,10 +1,10 @@
-# V2 Plate-to-VIN API (Scale — $0.55/call)
+# V2 Plate-to-VIN API (Scale — $0.055/call)
 
 **GET** `https://api.auto.dev/plate/{state}/{plate}`
 
 Converts a US license plate to VIN and basic vehicle info.
 
-**Note:** Highest per-call cost ($0.55). Always warn user before batch operations.
+**Note:** $0.055 per call. Never run in bulk (see Privacy).
 
 **Privacy:** A plate resolves to a specific vehicle and can identify its owner, and plate
 data is regulated in many US states. Confirm the user has a legitimate purpose before

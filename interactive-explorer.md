@@ -66,24 +66,25 @@ Certain user questions trigger enrichment API calls. Recognize these patterns:
 
 | User Says | Action |
 |-----------|--------|
-| "any recalls?" / "are these safe?" | Call /recalls or /openrecalls for each |
+| "any recalls?" / "are these safe?" | Call /openrecalls (Scale), or /recalls and say it includes repaired ones |
 | "what's the payment?" / "monthly cost?" | Call /payments for specified vehicles |
 | "compare the top N" | Call /specs for each, display side-by-side |
 | "tell me more about this one" | Full vehicle report (Pattern 4 from chaining-patterns.md) |
-| "is this a good deal?" | Compare price to similar listings (same make/model/year/trim) |
+| "is this a good deal?" | Call /values, and compare to similar listings (same make/model/year/trim) |
 | "how much to own?" / "cost of ownership?" | Call /tco for specified vehicles |
 | "what options does it have?" | Call /build for factory build data |
 | "show me photos" | Call /photos for images |
 
 ## Sort Support
 
-The API does not have a sort parameter — sort client-side after fetching results.
+Use the `sort` parameter: `price`, `miles`, `year`, `createdAt` or `updatedAt`, then `.asc` or `.desc`. One field only.
 
-| User Says | Sort By (Client-Side) |
+| User Says | Sort |
 |-----------|----------------------|
-| "cheapest first" / "lowest price" | price ascending |
-| "most expensive" | price descending |
-| "lowest miles" / "newest" | miles ascending |
+| "cheapest first" / "lowest price" | `price.asc` |
+| "most expensive" | `price.desc` |
+| "lowest miles" | `miles.asc` |
+| "newest listings" | `createdAt.desc` |
 | "closest to me" | calculate distance from ZIP using location[lon,lat] |
 | "best deal" | lowest price relative to similar listings (same make/model/year) |
 
@@ -112,7 +113,7 @@ Fetch /specs, /payments, /tco, and /recalls in parallel for both vehicles.
 
 ## Cost Awareness
 
-- Listing searches are cheap ($0.002 Starter, $0.0015 Growth, $0.001 Scale) — refine freely
+- Listing searches are cheap (included on Free, $0.0015 Growth, $0.001 Scale) — refine freely
 - Enrichment calls add up — estimate before batch operations
 - "Check recalls on all 42 results" = 42 × $0.01 = $0.42 on Growth ($0.29 on Scale) — warn first
 - Always show estimated cost before enriching more than 10 vehicles

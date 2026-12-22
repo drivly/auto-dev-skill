@@ -213,10 +213,10 @@ GET https://api.auto.dev/recalls/1FMUK7DHXSGA27345
 **How to present this:**
 
 ```
-2025 Ford Explorer — 15 Recalls Found
+2025 Ford Explorer — 15 Recalls Issued (repaired or not)
 
 ⚠️ SAFETY ALERTS:
-  None with "Park It" or "Park Outside" flags — vehicle is safe to drive.
+  None carry a "Park It" or "Park Outside" warning.
 
 Recent Recalls:
 1. Fuel Injectors (24V634000) — Aug 2024
@@ -298,7 +298,7 @@ Key insights:
 
 **What the agent does:**
 1. Calls `/listings?vehicle.make=Mazda&vehicle.model=CX-90&retailListing.price=1-60000&retailListing.state=FL`
-2. Pages through results if more than 100
+2. Pages through results (per page: Free 20, Growth 100, Scale 500)
 3. Flattens nested JSON to CSV columns
 4. Saves to user's specified path
 

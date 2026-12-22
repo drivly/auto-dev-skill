@@ -38,15 +38,23 @@ const payments = await auto.payments('1HGCM82633A004352', {
 
 // Interest rates
 const apr = await auto.apr('1HGCM82633A004352', {
-  year: 2024,
-  make: 'Honda',
-  model: 'Accord',
   zip: '90210',
-  creditScore: '750',
 })
 
 // Total cost of ownership
 const tco = await auto.tco('1HGCM82633A004352', { zip: '90210' })
+
+// Used values
+const values = await auto.valuations('1HGCM82633A004352', { mileage: 120000, condition: 'Clean' })
+
+// Dealers
+const dealers = await auto.dealers({ zip: '78701', radius: 25, make: 'Toyota' })
+
+// New-car incentives
+const offers = await auto.incentives({ make: 'Toyota', model: 'RAV4', zip: '90210' })
+
+// Up to 5,000 VINs (Scale)
+const decoded = await auto.bulkDecode(['1HGCM82633A004352', '19UDE2F31MA000428'])
 
 // Plate to VIN
 const plate = await auto.plate('CA', 'ABC1234')
@@ -722,4 +730,4 @@ def listings_to_dataframe(make: str, model: str, state: str, max_price: int) -> 
 3. **Include TypeScript types** — generate from types/autodev.ts for type safety
 4. **Handle errors gracefully** — catch AutodevError and return meaningful messages
 5. **Paginate for large result sets** — loop through pages for batch operations
-6. **Respect rate limits** — add delays for batch operations (Starter: 5/s, Growth: 10/s, Scale: 50/s)
+6. **Respect rate limits** — add delays for batch operations (Free: 5/s, Growth: 10/s, Scale: 50/s)
