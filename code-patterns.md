@@ -110,7 +110,7 @@ async function autodevFetch<T>(
   version: 'v1' | 'v2' = 'v2'
 ): Promise<T> {
   const base = version === 'v1' ? AUTODEV_V1_BASE : AUTODEV_V2_BASE;
-  const url = new URL(endpoint, base);
+  const url = new URL(base + endpoint);
 
   if (params) {
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
@@ -152,6 +152,47 @@ class AutodevError extends Error {
 
 export { autodevFetch, AutodevError, AUTODEV_V2_BASE, AUTODEV_V1_BASE };
 ```
+
+### Usage Guard (Every Public Route)
+
+A route that calls Auto.dev spends the developer's plan, so never leave one open and unlimited. Add this guard to every
+route and server action below. For an internal tool, also require the app's own sign-in.
+
+```typescript
+// lib/guard.ts
+const PER_MINUTE = 20; // calls per visitor
+const PER_DAY = Number(process.env.AUTODEV_DAILY_CALLS) || 500; // calls for the whole app
+
+let minute = 0;
+let day = 0;
+let callsToday = 0;
+let visitors = new Map<string, number>();
+
+/** Counts one Auto.dev call. False means stop: answer 429 and don't call the API. */
+export function allowCall(visitor: string): boolean {
+  const now = Date.now();
+  if (Math.floor(now / 60_000) !== minute) {
+    minute = Math.floor(now / 60_000);
+    visitors = new Map();
+  }
+  if (Math.floor(now / 86_400_000) !== day) {
+    day = Math.floor(now / 86_400_000);
+    callsToday = 0;
+  }
+
+  const used = visitors.get(visitor) ?? 0;
+  if (used >= PER_MINUTE || callsToday >= PER_DAY) return false;
+  visitors.set(visitor, used + 1);
+  callsToday += 1;
+  return true;
+}
+
+/** Check before a VIN goes into a path, so it can't reach another endpoint. */
+export const isVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
+```
+
+These counts live in one process. On serverless or several servers, keep them in a shared store such as Redis.
+Set `AUTODEV_DAILY_CALLS` to what the developer is willing to pay for in a day.
 
 ### Python Helper
 
@@ -430,14 +471,26 @@ export type {
 // app/api/listings/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { autodevFetch, AutodevError } from '@/lib/autodev';
+import { allowCall } from '@/lib/guard';
 import type { ListingsResponse } from '@/types/autodev';
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
+// Only these reach the API. Add the filters your app uses.
+const ALLOWED = [
+  'vehicle.make', 'vehicle.model', 'vehicle.year', 'retailListing.price',
+  'retailListing.state', 'zip', 'distance', 'sort', 'page',
+];
 
+export async function GET(request: NextRequest) {
+  const visitor = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  if (!allowCall(visitor)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
+  const { searchParams } = request.nextUrl;
   const params: Record<string, string> = {};
-  for (const [key, value] of searchParams.entries()) {
-    params[key] = value;
+  for (const key of ALLOWED) {
+    const value = searchParams.get(key);
+    if (value) params[key] = value;
   }
 
   try {
@@ -461,8 +514,17 @@ export async function GET(request: NextRequest) {
 // app/actions/vehicles.ts
 'use server';
 
+import { headers } from 'next/headers';
 import { autodevFetch } from '@/lib/autodev';
+import { allowCall, isVin } from '@/lib/guard';
 import type { ListingsResponse, VinDecode } from '@/types/autodev';
+
+// Anyone can call a server action directly, so guard it like a route.
+async function guard() {
+  const forwarded = (await headers()).get('x-forwarded-for');
+  const visitor = forwarded?.split(',')[0].trim() || 'unknown';
+  if (!allowCall(visitor)) throw new Error('Too many requests');
+}
 
 export async function searchListings(filters: {
   make?: string;
@@ -473,6 +535,8 @@ export async function searchListings(filters: {
   distance?: string;
   page?: string;
 }) {
+  await guard();
+
   const params: Record<string, string> = {};
   if (filters.make) params['vehicle.make'] = filters.make;
   if (filters.model) params['vehicle.model'] = filters.model;
@@ -486,6 +550,8 @@ export async function searchListings(filters: {
 }
 
 export async function decodeVin(vin: string) {
+  if (!isVin(vin)) throw new Error('Invalid VIN');
+  await guard();
   return autodevFetch<VinDecode>(`/vin/${vin}`);
 }
 ```
@@ -549,13 +615,32 @@ export function VehicleSearch() {
 
 ```typescript
 // routes/vehicles.ts
-import { Router } from 'express';
-import { autodevFetch } from '../lib/autodev';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { autodevFetch, AutodevError } from '../lib/autodev';
+import { allowCall, isVin } from '../lib/guard';
 import type { ListingsResponse, VinDecode, PaymentsResponse } from '../types/autodev';
 
 const router = Router();
 
-router.get('/search', async (req, res) => {
+router.param('vin', (_req, res, next, vin) => {
+  if (!isVin(vin)) return res.status(400).json({ error: 'Invalid VIN' });
+  next();
+});
+
+// Behind a proxy, set Express's `trust proxy` so req.ip is the visitor.
+function limit(req: Request, res: Response, next: NextFunction) {
+  if (!allowCall(req.ip ?? 'unknown')) return res.status(429).json({ error: 'Too many requests' });
+  next();
+}
+
+function sendError(res: Response, error: unknown) {
+  if (error instanceof AutodevError) {
+    return res.status(error.status || 500).json({ error: error.message });
+  }
+  res.status(500).json({ error: 'Internal server error' });
+}
+
+router.get('/search', limit, async (req, res) => {
   try {
     const { make, model, maxPrice, state, zip, distance, page } = req.query;
 
@@ -571,20 +656,20 @@ router.get('/search', async (req, res) => {
     const data = await autodevFetch<ListingsResponse>('/listings', params);
     res.json(data);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message });
+    sendError(res, error);
   }
 });
 
-router.get('/vin/:vin', async (req, res) => {
+router.get('/vin/:vin', limit, async (req, res) => {
   try {
     const data = await autodevFetch<VinDecode>(`/vin/${req.params.vin}`);
     res.json(data);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message });
+    sendError(res, error);
   }
 });
 
-router.get('/payments/:vin', async (req, res) => {
+router.get('/payments/:vin', limit, async (req, res) => {
   try {
     const { price, zip, downPayment, loanTerm } = req.query;
     const data = await autodevFetch<PaymentsResponse>(
@@ -593,7 +678,7 @@ router.get('/payments/:vin', async (req, res) => {
     );
     res.json(data);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message });
+    sendError(res, error);
   }
 });
 
@@ -606,10 +691,42 @@ export default router;
 
 ```python
 # routes/vehicles.py
+import os
+import re
+import time
+from collections import Counter
+
 from flask import Blueprint, request, jsonify
 from autodev import autodev_fetch, AutodevError
 
 vehicles = Blueprint('vehicles', __name__)
+
+PER_MINUTE = 20  # calls per visitor
+PER_DAY = int(os.environ.get('AUTODEV_DAILY_CALLS') or 500)  # calls for the whole app
+VIN_RE = re.compile(r'[A-HJ-NPR-Z0-9]{17}', re.IGNORECASE)
+usage = {'minute': 0, 'day': 0, 'today': 0, 'visitors': Counter()}
+
+
+# Every route here spends the developer's plan. These counts live in one process: with several
+# workers, keep them in a shared store such as Redis. For an internal tool, also require sign-in.
+@vehicles.before_request
+def guard():
+    vin = (request.view_args or {}).get('vin')
+    if vin is not None and not VIN_RE.fullmatch(vin):
+        return jsonify({'error': 'Invalid VIN'}), 400
+
+    now = int(time.time())
+    if now // 60 != usage['minute']:
+        usage.update(minute=now // 60, visitors=Counter())
+    if now // 86400 != usage['day']:
+        usage.update(day=now // 86400, today=0)
+
+    # Behind a proxy, use Werkzeug's ProxyFix so remote_addr is the visitor.
+    visitor = request.remote_addr or 'unknown'
+    if usage['visitors'][visitor] >= PER_MINUTE or usage['today'] >= PER_DAY:
+        return jsonify({'error': 'Too many requests'}), 429
+    usage['visitors'][visitor] += 1
+    usage['today'] += 1
 
 
 @vehicles.route('/search')
@@ -726,8 +843,9 @@ def listings_to_dataframe(make: str, model: str, state: str, max_price: int) -> 
 ## Key Principles for Generated Code
 
 1. **Always use server-side API calls** — never expose AUTODEV_API_KEY in client-side code
-2. **Use the autodev helper** — consistent auth, error handling, base URL management
-3. **Include TypeScript types** — generate from types/autodev.ts for type safety
-4. **Handle errors gracefully** — catch AutodevError and return meaningful messages
-5. **Paginate for large result sets** — loop through pages for batch operations
-6. **Respect rate limits** — add delays for batch operations (Free: 5/s, Growth: 10/s, Scale: 50/s)
+2. **Guard every public route** — use `lib/guard.ts` so strangers can't run up the developer's bill
+3. **Use the autodev helper** — consistent auth, error handling, base URL management
+4. **Include TypeScript types** — generate from types/autodev.ts for type safety
+5. **Handle errors gracefully** — catch AutodevError and return meaningful messages
+6. **Paginate for large result sets** — loop through pages for batch operations
+7. **Respect rate limits** — add delays for batch operations (Free: 5/s, Growth: 10/s, Scale: 50/s)

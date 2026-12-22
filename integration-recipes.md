@@ -173,12 +173,33 @@ export { sendEmailDigest };
 
 ## Recipe 4: Webhook Receiver (Express)
 
-For systems that push data to your server:
+For systems that push data to your server. Recipe 6 uses the same secret check:
+
+```typescript
+// lib/webhook-auth.ts
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
+
+const hash = (value: string) => createHash('sha256').update(value).digest();
+
+/** These routes spend API credits. With no WEBHOOK_SECRET set, nobody gets in. */
+export function requireSecret(req: Request, res: Response, next: NextFunction) {
+  const secret = process.env.WEBHOOK_SECRET;
+  if (!secret) return res.status(503).json({ error: 'WEBHOOK_SECRET is not set' });
+
+  const given = req.get('x-webhook-secret') ?? '';
+  if (!timingSafeEqual(hash(given), hash(secret))) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  next();
+}
+```
 
 ```typescript
 // routes/webhooks.ts
 import { Router } from 'express';
 import { autodevFetch } from '../lib/autodev';
+import { requireSecret } from '../lib/webhook-auth';
 
 const router = Router();
 
@@ -203,12 +224,7 @@ function safeCallback(raw: string): URL | null {
 }
 
 // Receive a VIN from an external system, enrich it, and forward
-router.post('/enrich-vin', async (req, res) => {
-  // Authenticate the caller — this route spends API credits.
-  if (req.get('x-webhook-secret') !== process.env.WEBHOOK_SECRET) {
-    return res.status(401).json({ error: 'unauthorized' });
-  }
-
+router.post('/enrich-vin', requireSecret, async (req, res) => {
   const { vin, callbackUrl } = req.body;
 
   // Validate before spending anything: the VIN is interpolated into a path.
@@ -306,17 +322,19 @@ function onOpen() {
 
 ## Recipe 6: Zapier / Make.com Webhook
 
-Create a webhook endpoint that Zapier/Make can call:
+Create a webhook endpoint that Zapier/Make can call. Add an `x-webhook-secret` header to the Zapier or Make request:
 
 ```typescript
 // routes/zapier.ts
 import { Router } from 'express';
 import { autodevFetch } from '../lib/autodev';
+import type { ListingsResponse } from '../types/autodev';
+import { requireSecret } from '../lib/webhook-auth';
 
 const router = Router();
 
 // Zapier calls this with search criteria, gets back listings
-router.get('/zapier/search', async (req, res) => {
+router.get('/zapier/search', requireSecret, async (req, res) => {
   const params: Record<string, string> = {};
 
   // Map Zapier-friendly param names to Auto.dev params
@@ -342,7 +360,7 @@ router.get('/zapier/search', async (req, res) => {
     }
   }
 
-  const data = await autodevFetch('/listings', params);
+  const data = await autodevFetch<ListingsResponse>('/listings', params);
 
   // Flatten for Zapier compatibility
   const flat = data.data.map((item: any) => ({
