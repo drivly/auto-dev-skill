@@ -94,6 +94,7 @@ car-search/
 
 ### Critical Implementation Notes
 - All Auto.dev API calls go through API routes — never expose key client-side
+- Guard every API route with `lib/guard.ts` from code-patterns.md, so strangers can't run up the developer's bill
 - Use React Server Components for initial data fetch
 - Client components only for interactive elements (filters, calculator)
 - Implement loading skeletons for API-dependent sections
@@ -303,7 +304,7 @@ Every 6 hours:
 
 **API Key Security:**
 - Never include API key in client-side code
-- Always proxy through server-side API routes
+- Always proxy through server-side API routes, guarded with `lib/guard.ts` from code-patterns.md
 - Use environment variables for key storage
 
 **Error Boundaries:**

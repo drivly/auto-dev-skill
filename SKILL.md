@@ -1,7 +1,7 @@
 ---
 name: auto-dev
 description: Use when building with or calling Auto.dev, or for any automotive data task - VIN decoding (single or bulk), car listings, vehicle values, dealers, manufacturer incentives, photos, specs, OEM build data, recalls, payments, interest rates, taxes, cost of ownership, plate-to-VIN - through its API, SDK, CLI or MCP tools
-version: 1.2.0
+version: 1.2.1
 tags:
   - automotive
   - vehicle-data
@@ -197,6 +197,7 @@ Growth and Scale bill a data fee on every answered call. Free has no data fees: 
 
 - **Spend guard**: before more than 10 calls to a tool that costs $0.04 or more (`incentives`, `build`, `values`, `tco`, `openrecalls`, `plate`), or any job over $1, say how many calls, which endpoint and the estimated total, and wait for a yes. If you don't know the plan, use the Growth price. Narrow with listings first; never loop a paid endpoint over every result unasked.
 - **Public pages need a credit**: when you build anything the public will see, add the Powered by Auto.dev badge next to the data unless the user is on Scale or Enterprise. See app-scaffolding.md.
+- **Guard server routes**: any route you generate that calls Auto.dev spends the developer's plan. Give it a sign-in or shared secret, or a per-visitor limit and a daily cap. See code-patterns.md.
 - **Recalls**: `/recalls` includes recalls already repaired. Only `/openrecalls` says what is still unrepaired. Never call a car safe, or clear of recalls, from either one's flags.
 - **Incentives are for new cars.** Never take one off a used car's price. A 404 means no current offers.
 - **Ambiguous VINs**: when `ambiguous` is true, name the candidate trims and ask. `ambiguity=true` returns a guess: say it is one.
