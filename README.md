@@ -12,6 +12,7 @@
   <a href="https://docs.auto.dev/v2/cli-mcp-sdk"><img src="https://img.shields.io/badge/docs-auto.dev-black" alt="Docs" /></a>
   <a href="https://clawhub.ai/bryant22/auto-dev"><img src="https://img.shields.io/badge/clawhub-auto--dev-orange" alt="ClawHub" /></a>
   <a href="https://glama.ai/mcp/servers/drivly/auto-dev-skill"><img src="https://glama.ai/mcp/servers/drivly/auto-dev-skill/badges/score.svg" alt="Glama Score" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-drivly-auto-dev-skill-8a5375a2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-drivly-auto-dev-skill-8a5375a2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center">
